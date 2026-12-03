@@ -1,0 +1,216 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Energy Consumption Forecaster</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="page">
+
+    <header class="top-header">
+      <div>
+        <p class="eyebrow">SMART ENERGY • ML PREDICTION</p>
+        <h1>Energy Consumption Forecaster</h1>
+        <p class="subtitle">Estimate tomorrow's household electricity usage from the last three days.</p>
+      </div>
+      <div class="brand-mark">⚡</div>
+    </header>
+
+    <section class="section">
+      <div class="section-heading">
+        <h2>1. About your household</h2>
+        <span>A few basic details</span>
+      </div>
+
+      <div class="form-grid household-grid">
+        <label>Number of family members living in your home
+          <input id="family" type="number" min="1" max="30"
+                 placeholder="e.g. 4" required>
+        </label>
+
+        <label>Does your home have an air conditioner (AC)?
+          <select id="ac">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-heading">
+        <h2>2. Your recent electricity usage</h2>
+        <span>Enter all three days</span>
+      </div>
+
+      <p class="helper">
+        Day 1 is yesterday (the most recent day). Day 3 is the oldest of the three days.
+      </p>
+
+      <div id="days" class="day-list">
+
+        <article class="day-card">
+          <div class="day-title">
+            <span class="day-number">1</span>
+            <h3>Day 1 — Yesterday (most recent)</h3>
+          </div>
+
+          <div class="form-grid day-grid">
+            <label>Total electricity used <small>(kWh)</small>
+              <input class="total" type="number" min="0.01" max="20"
+                     step="0.01" placeholder="e.g. 5.8" required>
+            </label>
+
+            <label>Peak-hours usage <small>(kWh)</small>
+              <input class="peak" type="number" min="0"
+                     step="0.01" placeholder="e.g. 1.9" required>
+            </label>
+
+            <label>Average temperature <small>(°C)</small>
+              <input class="temp" type="number" min="-20" max="60"
+                     step="0.1" placeholder="e.g. 26" required>
+            </label>
+          </div>
+        </article>
+
+        <article class="day-card">
+          <div class="day-title">
+            <span class="day-number">2</span>
+            <h3>Day 2</h3>
+          </div>
+
+          <div class="form-grid day-grid">
+            <label>Total electricity used <small>(kWh)</small>
+              <input class="total" type="number" min="0.01" max="20"
+                     step="0.01" placeholder="e.g. 5.2" required>
+            </label>
+
+            <label>Peak-hours usage <small>(kWh)</small>
+              <input class="peak" type="number" min="0"
+                     step="0.01" placeholder="e.g. 1.6" required>
+            </label>
+
+            <label>Average temperature <small>(°C)</small>
+              <input class="temp" type="number" min="-20" max="60"
+                     step="0.1" placeholder="e.g. 26.5" required>
+            </label>
+          </div>
+        </article>
+
+        <article class="day-card">
+          <div class="day-title">
+            <span class="day-number">3</span>
+            <h3>Day 3 — Oldest day</h3>
+          </div>
+
+          <div class="form-grid day-grid">
+            <label>Total electricity used <small>(kWh)</small>
+              <input class="total" type="number" min="0.01" max="20"
+                     step="0.01" placeholder="e.g. 7.8" required>
+            </label>
+
+            <label>Peak-hours usage <small>(kWh)</small>
+              <input class="peak" type="number" min="0"
+                     step="0.01" placeholder="e.g. 2.1" required>
+            </label>
+
+            <label>Average temperature <small>(°C)</small>
+              <input class="temp" type="number" min="-20" max="60"
+                     step="0.1" placeholder="e.g. 25" required>
+            </label>
+          </div>
+        </article>
+
+      </div>
+
+      <div class="note">
+        <strong>Note:</strong>
+        Electricity consumption and peak-hours usage must be entered in kWh.
+        Peak-hours usage cannot be greater than the total electricity used for that day.
+        Temperature should be the average for the day.
+      </div>
+    </section>
+
+    <section class="section model-section">
+      <div class="section-heading">
+        <h2>3. Prediction model</h2>
+        <span>Compare ML models</span>
+      </div>
+
+      <div class="form-grid model-grid">
+        <label>Select model
+          <select id="model">
+            <option>All Models</option>
+            <option>Decision Tree</option>
+            <option>Random Forest</option>
+            <option>Gradient Boosting</option>
+          </select>
+        </label>
+
+        <div class="best-info">
+          <span class="mini-label">Best on validation data</span>
+          <strong id="bestLabel">{{ best_model }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <button id="predict" class="predict-btn">
+      Predict Tomorrow's Consumption <span>→</span>
+    </button>
+
+    <div id="status" class="status" aria-live="polite"></div>
+
+    <section id="results" class="results hidden">
+      <div class="results-header">
+        <div>
+          <p class="eyebrow">YOUR FORECAST</p>
+          <h2>Tomorrow's estimated consumption</h2>
+        </div>
+        <span class="result-icon">⚡</span>
+      </div>
+
+      <div id="bestResult" class="best-result"></div>
+      <div id="modelCards" class="model-cards"></div>
+
+      <p class="results-foot">
+        Predictions are estimates. Actual usage may vary due to weather,
+        appliances and daily habits.
+      </p>
+    </section>
+
+    <section class="section model-info">
+      <div class="section-heading">
+        <h2>About the ML models</h2>
+        <span>Trained using your project dataset</span>
+      </div>
+
+      <div class="info-cards">
+        <div>
+          <strong>Decision Tree</strong>
+          <p>Predicts through a set of learned decision rules.</p>
+        </div>
+
+        <div>
+          <strong>Random Forest</strong>
+          <p>Combines predictions from many decision trees.</p>
+        </div>
+
+        <div>
+          <strong>Gradient Boosting</strong>
+          <p>Builds trees in stages to improve earlier errors.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Energy Consumption Forecaster · Machine Learning Project
+    </footer>
+
+  </main>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
